@@ -29,6 +29,7 @@ import {
   referenceHeight,
   segmentLine,
   strokeInfo,
+  strokesWithin,
   type StrokeInfo,
 } from './segment';
 import type { DigitPrediction, Pt, RecognitionResult, RecognizedChar } from './types';
@@ -86,9 +87,12 @@ function digitChar(strokes: StrokeInfo[]): RecognizedChar {
  */
 function readGlyph(strokes: StrokeInfo[], lineHeight: number, depth = 0): RecognizedChar[] {
   const whole = digitChar(strokes);
-  if (depth >= 3 || strokes.length < 2 || whole.confidence >= 0.95) return [whole];
+  if (depth >= 3 || strokes.length < 2) return [whole];
   const box = boxOf(strokes);
-  if (box.maxX - box.minX < 0.8 * lineHeight) return [whole];
+  const width = box.maxX - box.minX;
+  // wider than any single digit -> always try; moderately wide -> only if unsure
+  const veryWide = width >= 1.15 * lineHeight;
+  if (!veryWide && (width < 0.8 * lineHeight || whole.confidence >= 0.95)) return [whole];
   const sorted = [...strokes].sort((a, b) => a.cx - b.cx);
   let best: { left: StrokeInfo[]; right: StrokeInfo[]; l: RecognizedChar; r: RecognizedChar } | null = null;
   for (let k = 1; k < sorted.length; k++) {
@@ -108,21 +112,46 @@ function readGlyph(strokes: StrokeInfo[], lineHeight: number, depth = 0): Recogn
   if (
     best &&
     Math.min(best.l.confidence, best.r.confidence) >= 0.85 &&
-    best.l.confidence * best.r.confidence > whole.confidence + 0.15
+    (veryWide || best.l.confidence * best.r.confidence > whole.confidence + 0.15)
   ) {
     return [...readGlyph(best.left, lineHeight, depth + 1), ...readGlyph(best.right, lineHeight, depth + 1)];
   }
   return [whole];
 }
 
+type Token = { strokes: StrokeInfo[] | null; chars: RecognizedChar[] };
+
 /** Recognise one line of characters (no fraction layout). */
 function readLine(items: StrokeInfo[], H: number): RecognizedChar[] {
   const { items: line, lineHeight } = segmentLine(items, H);
-  return line.flatMap((it): RecognizedChar[] => {
-    if (it.type === 'minus') return [{ char: '-', confidence: MINUS_CONFIDENCE, alternatives: [] }];
-    if (it.type === 'comma') return [{ char: ',', confidence: COMMA_CONFIDENCE, alternatives: [] }];
-    return readGlyph(it.strokes, lineHeight);
+  const toks: Token[] = line.map((it): Token => {
+    if (it.type === 'minus') return { strokes: null, chars: [{ char: '-', confidence: MINUS_CONFIDENCE, alternatives: [] }] };
+    if (it.type === 'comma') return { strokes: null, chars: [{ char: ',', confidence: COMMA_CONFIDENCE, alternatives: [] }] };
+    return { strokes: it.strokes, chars: readGlyph(it.strokes, lineHeight) };
   });
+  // Merge pass: two neighbouring characters that touch and overlap in x, one
+  // of them much shorter than the line, may be one digit drawn in two strokes
+  // (e.g. a "9" whose stem was drawn beside the loop rather than through it).
+  // Merge if the merged glyph is a confident digit.
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const a = toks[i];
+    const b = toks[i + 1];
+    if (!a.strokes || !b.strokes || a.chars.length !== 1 || b.chars.length !== 1) continue;
+    const ba = boxOf(a.strokes);
+    const bb = boxOf(b.strokes);
+    if (Math.min(ba.maxX, bb.maxX) < Math.max(ba.minX, bb.minX)) continue; // no x-overlap
+    if (Math.max(ba.maxX, bb.maxX) - Math.min(ba.minX, bb.minX) > lineHeight) continue; // too wide for one digit
+    if (Math.min(ba.maxY - ba.minY, bb.maxY - bb.minY) > 0.7 * lineHeight) continue; // both full-height
+    const touching = a.strokes.some((s) => b.strokes!.some((o) => strokesWithin(s, o, 0.05 * lineHeight)));
+    if (!touching) continue;
+    const strokes = [...a.strokes, ...b.strokes];
+    const merged = digitChar(strokes);
+    if (merged.confidence >= 0.85 && merged.confidence > a.chars[0].confidence * b.chars[0].confidence - 0.1) {
+      toks.splice(i, 2, { strokes, chars: [merged] });
+      i--;
+    }
+  }
+  return toks.flatMap((t) => t.chars);
 }
 
 const product = (chars: RecognizedChar[]) => chars.reduce((p, c) => p * c.confidence, 1);

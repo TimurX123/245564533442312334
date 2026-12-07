@@ -282,9 +282,10 @@ function find(parent: number[], i: number): number {
   return i;
 }
 
-/** A "bar": flat stroke at least a quarter of the character height wide. */
+/** A "bar": flat-ish stroke at least a quarter of the character height wide
+ * (a small hook at the end is tolerated). */
 function isBar(s: StrokeInfo, H: number): boolean {
-  return isFlat(s) && s.w >= 0.25 * H;
+  return isFlat(s, 0.4) && s.w >= 0.25 * H;
 }
 
 /** Should two non-bar strokes belong to the same character? */
@@ -297,7 +298,9 @@ function sameChar(a: StrokeInfo, b: StrokeInfo, H: number): boolean {
   const wa = a.w + 2 * pad;
   const wb = b.w + 2 * pad;
   if (overlap / Math.max(wa, wb) >= 0.5) return true; // one column (8 as two loops, 9 as loop + stem)
-  // touching/crossing (stem of 4, open 4)
+  // touching/crossing (stem of 4, open 4). Strokes that merely touch with a
+  // small overlap (cramped digits, or a "9" with its stem drawn beside the
+  // loop) stay separate here; index.ts may merge them using the classifier.
   return overlap / Math.min(wa, wb) >= 0.5 && strokesWithin(a, b, 0.15 * H);
 }
 
@@ -315,7 +318,7 @@ function barAffinity(f: StrokeInfo, strokes: StrokeInfo[], H: number): number {
   const nearTop = Math.abs(f.cy - box.minY) <= 0.2 * H;
   const nearBottom = Math.abs(f.cy - box.maxY) <= 0.2 * H;
   if (cover < 0.5 && !nearTop && !nearBottom) return 0;
-  const touching = strokes.some((o) => strokesWithin(f, o, 0.1 * H));
+  const touching = strokes.some((o) => strokesWithin(f, o, 0.15 * H));
   const ok = cover >= 0.5 || (nearTop && cover >= 0.2) || touching;
   return ok ? cover + (touching ? 0.5 : 0) : 0;
 }

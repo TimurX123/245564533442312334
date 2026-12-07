@@ -1,7 +1,7 @@
 """Обучение классификатора цифр на MNIST + синтетических цифрах из штрихов.
 
 Пример:
-  python -I ml/train.py --data-dir ml/data --epochs 16 --out ml/data/digitnet.pt
+  python -I ml/train.py --data-dir ml/data --epochs 20 --out ml/data/digitnet.pt
 
 MNIST скачивается в --data-dir (mnist.npz), синтетические выборки
 кэшируются там же (synth_*.npz). Скрипт печатает точность на:
@@ -159,7 +159,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"))
     ap.add_argument("--out", default=None)
-    ap.add_argument("--epochs", type=int, default=16)
+    ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--lr", type=float, default=3e-3)
     ap.add_argument("--channels", default="8,16,32")

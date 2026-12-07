@@ -210,8 +210,9 @@ def main():
         trd = [t for t in tr if t["digit"] == d]
         hod = [t for t in ho if t["digit"] == d]
         for k in range(args.digits_fixture):
+            # по кругу по шаблонам, чтобы в фикстуре были все стили (тесты ищут их по имени)
             pool = hod if (k % 2 and hod) else trd
-            t = pool[int(rng.integers(len(pool)))]
+            t = pool[(k // 2) % len(pool)]
             strokes = make_strokes(t, rng)
             # компактно: целые пиксели, цифра высотой ~60..110 px
             allp = np.vstack(strokes)
