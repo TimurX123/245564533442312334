@@ -85,7 +85,8 @@ export function DrawingCanvas({
 
   const pressureOf = (e: PanGestureEvent) => {
     const p = isPen.current ? e.stylusData?.pressure : undefined;
-    return p && p > 0 ? Math.min(1, p) : 0.5;
+    // Pens report light handwriting as 0.1–0.3; √p keeps it legible while a hard press still thickens.
+    return p && p > 0 ? Math.sqrt(Math.min(1, p)) : 0.5;
   };
 
   const eraseAt = (x: number, y: number) => {
