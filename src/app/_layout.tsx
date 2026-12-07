@@ -7,23 +7,36 @@ import {
   useFonts,
 } from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ProgressProvider } from '@/state/progress';
+import { ProgressProvider, useProgress } from '@/state/progress';
 import { colors } from '@/theme';
 
-export default function RootLayout() {
-  const [loaded] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+// Keep the splash screen up until fonts and saved progress are loaded (no flash of empty stats).
+SplashScreen.preventAutoHideAsync();
 
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+function HideSplashWhenReady() {
+  const { ready } = useProgress();
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  return null;
+}
+
+export default function RootLayout() {
+  const [loaded, fontError] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+
+  if (!loaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ProgressProvider>
+          <HideSplashWhenReady />
           <StatusBar style="dark" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             <Stack.Screen name="index" />
