@@ -178,7 +178,7 @@ function rowOf(nodes: MathNode[], size: number, color: string): ReactNode {
   if (nodes.length === 1 && nodes[0].kind === 'text' && !/\s/.test(nodes[0].text.trim())) return nodes[0].text.trim();
   return (
     <View style={styles.mathRow}>
-      <MathNodes nodes={nodes} size={Math.max(13, size)} color={color} />
+      <MathNodes nodes={nodes} size={Math.max(15, size)} color={color} />
     </View>
   );
 }

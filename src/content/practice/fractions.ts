@@ -190,19 +190,23 @@ const templates: Template[] = [
       lines: [`= {${S.toMath()}}/{${T.toMath()}}`, `= ${S.toMath()} · ${T.inv().toMath()}`, `= ${r.toMath()}`],
     };
   },
-  // a + 1/{b + 1/c}
+  // a + 1/{b + 1/{c + 1/d}}: a three-storey continued fraction, counted bottom-up
   (rng) => {
-    const [a, b, c] = [rng.int(0, 3), rng.int(1, 4), rng.int(2, 5)];
-    const inner = new Q(b).add(new Q(1, c));
-    const step = inner.inv();
-    const r = step.add(a);
+    const [a, b, c, d] = [rng.int(0, 2), rng.int(1, 3), rng.int(1, 3), rng.int(2, 4)];
+    const l1 = new Q(c).add(new Q(1, d));
+    const l2 = new Q(b).add(l1.inv());
+    const r = l2.inv().add(a);
     if (!ok(r)) return null;
     return {
-      expr: a ? `${a} + 1/{${b} + 1/${c}}` : `1/{${b} + 1/${c}}`,
+      expr: `${a ? `${a} + ` : ''}1/{${b} + 1/{${c} + 1/${d}}}`,
       prompt: PROMPT,
       question: fractionAnswer(r),
       hint: 'Считай снизу вверх: сначала самый нижний этаж.',
-      lines: [`${b} + 1/${c} = ${inner.toMath()}`, `1/{${inner.toMath()}} = ${step.toMath()}`, ...(a ? [`${a} + ${step.toMath()} = ${r.toMath()}`] : [])],
+      lines: [
+        `${c} + 1/${d} = ${l1.toMath()}`,
+        `${b} + 1/{${l1.toMath()}} = ${b} + ${l1.inv().toMath()} = ${l2.toMath()}`,
+        `${a ? `${a} + ` : ''}1/{${l2.toMath()}} = ${r.toMath()}`,
+      ],
     };
   },
 ];

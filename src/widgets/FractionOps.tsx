@@ -73,7 +73,7 @@ export function FractionAdd({ spec, accent, onSolvedChange, locked }: WidgetProp
   const barW = Math.max(150, width - 118);
   const resultValue = minus ? an / ad - bn / bd : an / ad + bn / bd;
   const k = minus ? ka - kb : ka + kb;
-  const label = (n: number, d: number, kk: number, ok: boolean) => (ok ? `${n}/${d} = ${kk}/${pieces}` : `${n}/${d}`);
+  const label = (n: number, d: number, kk: number, ok: boolean) => (ok && d !== pieces ? `${n}/${d} = ${kk}/${pieces}` : `${n}/${d}`);
 
   return (
     <WidgetFrame accent={accent} solved={solved}>
@@ -151,7 +151,7 @@ export function FractionMultiply({ spec, accent, locked }: WidgetProps<FractionM
     for (let j = 0; j < bd; j++) {
       const inA = i < an;
       const inB = j < bn;
-      const fill = inA && inB ? accent.main : inA ? PIECE.rect : inB ? PIECE.sq : colors.white;
+      const fill = inA && inB ? accent.main : inA ? PIECE.rect : inB ? PIECE.sq2 : colors.white;
       const opacity = inA && inB ? 0.9 : inA || inB ? 0.22 : 1;
       cells.push(<Rect key={`${i}-${j}`} x={2 + i * cw} y={2 + (bd - 1 - j) * ch} width={cw} height={ch} fill={fill} opacity={opacity} />);
     }

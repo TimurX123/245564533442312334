@@ -1,13 +1,16 @@
 import type { Course } from '../types';
 
+import { fractionsAdvanced } from './fractionsAdvanced';
+
 export const fractions: Course = {
   id: 'fractions',
   title: 'Дроби',
-  tagline: 'Пицца, полоски и числовая прямая: дроби, которые видно',
-  description: 'Разберёмся, что на самом деле значит 3/4, почему 1/2 = 2/4 и где на числовой прямой живут дроби.',
+  tagline: 'От «что такое дробь» до многоэтажных выражений',
+  description:
+    'Сначала — что такое дробь и почему 1/2 = 2/4. Потом всерьёз: НОК и общий знаменатель, умножение и деление, смешанные числа, многоэтажные дроби, периодические дроби, проценты и текстовые задачи. В конце — тренажёры с новыми примерами при каждом заходе.',
   accent: 'orange',
   icon: '🍕',
-  level: '5–6 класс',
+  level: '5–7 класс',
   lessons: [
     {
       id: 'what-is-fraction',
@@ -294,5 +297,6 @@ export const fractions: Course = {
         },
       ],
     },
+    ...fractionsAdvanced,
   ],
 };
