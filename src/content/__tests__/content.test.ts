@@ -1,4 +1,6 @@
 import { courses, getLesson, nextLessonAfter, suggestNext } from '..';
+import { parabolaRoots } from '@/widgets/Plane';
+
 import type { Step, WidgetSpec } from '../types';
 
 const allSteps: { where: string; step: Step }[] = courses.flatMap((c) =>
@@ -38,11 +40,28 @@ function goalReachable(w: WidgetSpec): boolean {
     }
     case 'lineGraph':
       return !w.target || (range(-3, 3, 0.5).includes(w.target.k) && range(-5, 5).includes(w.target.b));
-    case 'parabola':
-      return (
+    case 'parabola': {
+      const targetOk =
         !w.target ||
-        (w.target.a !== 0 && range(-2, 2, 0.5).includes(w.target.a) && range(-4, 4).includes(w.target.m) && range(-4, 4).includes(w.target.n))
-      );
+        (w.target.a !== 0 && range(-2, 2, 0.5).includes(w.target.a) && range(-4, 4).includes(w.target.m) && range(-4, 4).includes(w.target.n));
+      if (!w.goal) return targetOk;
+      const sl = w.sliders ?? ['a', 'm', 'n'];
+      const as = sl.includes('a') ? range(-2, 2, 0.5).filter((v) => v !== 0) : [w.a];
+      const ms = sl.includes('m') ? range(-4, 4) : [w.m];
+      const ns = sl.includes('n') ? range(-4, 4) : [w.n];
+      const startSolved = parabolaRoots(w.a, w.m, w.n).length === w.goal.roots;
+      const reachable = as.some((a) => ms.some((m) => ns.some((n) => parabolaRoots(a, m, n).length === w.goal!.roots)));
+      return targetOk && reachable && !startSolved;
+    }
+    case 'diffSquares':
+      return w.a > w.b && w.b >= 1 && w.a <= 9 && w.a >= 3;
+    case 'completeSquare': {
+      const h = w.b / 2;
+      const side = Math.sqrt(w.c + h * h);
+      return w.b > 0 && w.b % 2 === 0 && w.c > 0 && Number.isInteger(side) && side > h;
+    }
+    case 'areaModel':
+      return w.values.length === (w.mode === 'square' ? 2 : 3) && w.values.every((v) => v >= 1 && v <= (w.max ?? 6));
     case 'handshakes':
       return !w.goal || w.goal.n <= w.max;
     default:
@@ -61,8 +80,12 @@ function hasGoal(w: WidgetSpec): boolean {
     case 'balance':
       return !!w.goal;
     case 'lineGraph':
-    case 'parabola':
       return !!w.target;
+    case 'parabola':
+      return !!w.target || !!w.goal;
+    case 'diffSquares':
+    case 'completeSquare':
+      return !!w.goal;
     default:
       return false;
   }

@@ -1,3 +1,4 @@
+import { algebra } from './courses/algebra';
 import { equations } from './courses/equations';
 import { fractions } from './courses/fractions';
 import { functions } from './courses/functions';
@@ -5,7 +6,7 @@ import { geometry } from './courses/geometry';
 import { logic } from './courses/logic';
 import type { Course, Lesson } from './types';
 
-export const courses: Course[] = [fractions, equations, geometry, functions, logic];
+export const courses: Course[] = [fractions, equations, geometry, functions, algebra, logic];
 
 export function getCourse(id: string): Course | undefined {
   return courses.find((c) => c.id === id);

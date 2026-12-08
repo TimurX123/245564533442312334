@@ -80,6 +80,37 @@ export type ParabolaSpec = {
   n: number;
   target?: { a: number; m: number; n: number };
   sliders?: ('a' | 'm' | 'n')[];
+  /** Marks where the parabola crosses the x-axis and lists the roots. */
+  showRoots?: boolean;
+  /** Goal: the equation a(x − m)² + n = 0 must have exactly this many roots. */
+  goal?: { roots: 0 | 1 | 2 };
+};
+
+/** A rectangle cut into labelled pieces: a(b + c) = ab + ac, or (a + b)² = a² + 2ab + b². */
+export type AreaModelSpec = {
+  kind: 'areaModel';
+  mode: 'distribute' | 'square';
+  /** Starting lengths: distribute → [a, b, c]; square → [a, b]. */
+  values: number[];
+  /** Upper bound of the sliders (default 6). */
+  max?: number;
+};
+
+/** a² − b²: move the cut-off strip and the square becomes an (a + b) × (a − b) rectangle. */
+export type DiffSquaresSpec = {
+  kind: 'diffSquares';
+  a: number;
+  b: number;
+  goal?: 'rearrange';
+};
+
+/** Al-Khwarizmi's picture for x² + bx = c: halve the strip, complete the corner, read off x. */
+export type CompleteSquareSpec = {
+  kind: 'completeSquare';
+  /** Even, so the strip halves into whole numbers. */
+  b: number;
+  c: number;
+  goal?: 'solve';
 };
 
 export type OddSquaresSpec = { kind: 'oddSquares'; n: number; max: number };
@@ -99,7 +130,10 @@ export type WidgetSpec =
   | OddSquaresSpec
   | HandshakesSpec
   | ShearSpec
-  | CirclePiSpec;
+  | CirclePiSpec
+  | AreaModelSpec
+  | DiffSquaresSpec
+  | CompleteSquareSpec;
 
 /* ───────────── Static mini visuals (for choice options) ───────────── */
 

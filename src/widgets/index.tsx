@@ -3,6 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { MiniVisual, WidgetSpec } from '@/content/types';
 import { colors, type Accent } from '@/theme';
 
+import { AreaModel, CompleteSquare, DiffSquares } from './Algebra';
 import { Balance } from './Balance';
 import { CirclePi, Handshakes, OddSquares, Shear } from './Explorers';
 import { FractionBars } from './FractionBars';
@@ -49,6 +50,12 @@ export function Widget({
       return <Shear spec={spec} {...common} />;
     case 'circlePi':
       return <CirclePi spec={spec} {...common} />;
+    case 'areaModel':
+      return <AreaModel spec={spec} {...common} />;
+    case 'diffSquares':
+      return <DiffSquares spec={spec} {...common} />;
+    case 'completeSquare':
+      return <CompleteSquare spec={spec} {...common} />;
   }
 }
 

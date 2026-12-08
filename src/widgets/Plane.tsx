@@ -73,3 +73,21 @@ export function parabolaFormula(a: number, m: number, n: number): string {
   const inner = m === 0 ? 'x²' : `(x${signed(-m)})²`;
   return `y = ${coef(a)}${inner}${signed(n)}`;
 }
+
+/** "y = x² − 2x − 3" from the coefficients of ax² + bx + c. */
+export function quadraticFormula(A: number, B: number, C: number): string {
+  const num = (v: number) => String(Number(v.toFixed(2))).replace('.', ',');
+  let out = `y = ${coef(Number(A.toFixed(2)))}x²`;
+  if (Math.abs(B) > 1e-9) out += `${B > 0 ? ' + ' : ' − '}${Math.abs(Math.abs(B) - 1) < 1e-9 ? '' : num(Math.abs(B))}x`;
+  if (Math.abs(C) > 1e-9) out += `${C > 0 ? ' + ' : ' − '}${num(Math.abs(C))}`;
+  return out;
+}
+
+/** Real roots of a(x − m)² + n = 0, smallest first. */
+export function parabolaRoots(a: number, m: number, n: number): number[] {
+  if (Math.abs(n) < 1e-9) return [m];
+  const q = -n / a;
+  if (q < 0) return [];
+  const d = Math.sqrt(q);
+  return [m - d, m + d];
+}

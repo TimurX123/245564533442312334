@@ -150,24 +150,26 @@ export function MathLine({
   return <View style={[styles.mathLine, style]}>{nodes}</View>;
 }
 
-const LATIN = /[a-zA-Z]/;
+/** Latin words that are function names, not products of variables: they stay upright. */
+const FUNCTION_NAMES = new Set(['sin', 'cos', 'tg', 'ctg', 'tan', 'cot', 'log', 'lg', 'ln', 'max', 'min', 'exp', 'arcsin', 'arccos', 'arctg']);
 
-/** Splits "2x + y²" into runs, marking lone latin letters (variables) to be italicised. */
+/**
+ * Splits "2x + y²" or "b² − 4ac" into runs, marking latin letters (variables) to be italicised.
+ * A run like "ab" is a product of variables; known function names like "sin" stay upright.
+ */
 export function splitVariables(text: string): { text: string; variable: boolean }[] {
   const out: { text: string; variable: boolean }[] = [];
-  let buf = '';
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const lone = LATIN.test(ch) && !LATIN.test(text[i - 1] ?? '') && !LATIN.test(text[i + 1] ?? '');
-    if (lone) {
-      if (buf) out.push({ text: buf, variable: false });
-      buf = '';
-      out.push({ text: ch, variable: true });
+  for (const part of text.split(/([a-zA-Z]+)/)) {
+    if (!part) continue;
+    const prev = out[out.length - 1];
+    if (/^[a-zA-Z]+$/.test(part) && !FUNCTION_NAMES.has(part)) {
+      out.push({ text: part, variable: true });
+    } else if (prev && !prev.variable) {
+      prev.text += part;
     } else {
-      buf += ch;
+      out.push({ text: part, variable: false });
     }
   }
-  if (buf) out.push({ text: buf, variable: false });
   return out;
 }
 

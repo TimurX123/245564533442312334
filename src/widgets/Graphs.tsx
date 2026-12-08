@@ -6,7 +6,7 @@ import type { LineGraphSpec, ParabolaSpec } from '@/content/types';
 import { colors, fonts } from '@/theme';
 
 import { Slider, WidgetFrame, fmt, useLayoutWidth, useReportSolved, type WidgetProps } from './common';
-import { Plane, PLANE_RANGE, lineFormula, parabolaFormula } from './Plane';
+import { Plane, PLANE_RANGE, lineFormula, parabolaFormula, parabolaRoots, quadraticFormula } from './Plane';
 
 const EXT = PLANE_RANGE + 1;
 
@@ -63,7 +63,9 @@ export function Parabola({ spec, accent, onSolvedChange, locked }: WidgetProps<P
   const [n, setN] = useState(spec.n);
   const sliders = spec.sliders ?? ['a', 'm', 'n'];
   const t = spec.target;
-  const solved = !!t && t.a === a && t.m === m && t.n === n;
+  const roots = parabolaRoots(a, m, n);
+  const showRoots = spec.showRoots || !!spec.goal;
+  const solved = (!!t && t.a === a && t.m === m && t.n === n) || (!!spec.goal && roots.length === spec.goal.roots);
   useReportSolved(solved, onSolvedChange);
   const size = Math.min(width, 360);
   const color = solved ? colors.success : accent.main;
@@ -87,25 +89,44 @@ export function Parabola({ spec, accent, onSolvedChange, locked }: WidgetProps<P
               {t ? <Polyline points={curve(t.a, t.m, t.n, X, Y)} fill="none" stroke={colors.muted} strokeWidth={3} strokeDasharray="8 7" /> : null}
               <Polyline points={curve(a, m, n, X, Y)} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" />
               <Circle cx={X(m)} cy={Y(n)} r={6} fill={colors.white} stroke={color} strokeWidth={3} />
+              {showRoots
+                ? roots.map((r) => <Circle key={r} cx={X(r)} cy={Y(0)} r={7} fill={accent.dark} stroke={colors.white} strokeWidth={2.5} />)
+                : null}
             </G>
           )}
         </Plane>
       </View>
       <Text style={[styles.formula, { color }]}>{parabolaFormula(a, m, n)}</Text>
+      {showRoots ? <Text style={[styles.expanded, { color }]}>{quadraticFormula(a, -2 * a * m, a * m * m + n).replace('y =', '=')}</Text> : null}
       <Text style={styles.hint}>
         Вершина: ({fmt(m)}; {fmt(n)}){t && !solved ? ' · совмести с пунктиром' : ''}
       </Text>
-      {sliders.includes('a') ? (
-        <Slider label="a" value={a} min={-2} max={2} step={0.5} onChange={(v) => setA(v === 0 ? (a > 0 ? -0.5 : 0.5) : v)} accent={accent} disabled={locked} />
+      {showRoots ? (
+        <Text style={[styles.roots, { color: roots.length ? accent.dark : colors.muted }]} testID="parabola-roots">
+          {rootsText(roots)}
+        </Text>
       ) : null}
-      {sliders.includes('m') ? <Slider label="m" value={m} min={-4} max={4} onChange={setM} accent={accent} disabled={locked} /> : null}
-      {sliders.includes('n') ? <Slider label="n" value={n} min={-4} max={4} onChange={setN} accent={accent} disabled={locked} /> : null}
+      {sliders.includes('a') ? (
+        <Slider label="a" value={a} min={-2} max={2} step={0.5} onChange={(v) => setA(v === 0 ? (a > 0 ? -0.5 : 0.5) : v)} accent={accent} disabled={locked} testID="slider-a" />
+      ) : null}
+      {sliders.includes('m') ? <Slider label="m" value={m} min={-4} max={4} onChange={setM} accent={accent} disabled={locked} testID="slider-m" /> : null}
+      {sliders.includes('n') ? <Slider label="n" value={n} min={-4} max={4} onChange={setN} accent={accent} disabled={locked} testID="slider-n" /> : null}
     </WidgetFrame>
   );
 }
 
+const approx = (r: number) => (Math.abs(r - Math.round(r)) < 1e-9 ? `= ${fmt(r)}` : `≈ ${fmt(r)}`);
+
+function rootsText(roots: number[]): string {
+  if (roots.length === 0) return 'Корней нет: парабола мимо оси x';
+  if (roots.length === 1) return `Один корень: x ${approx(roots[0])}`;
+  return `Два корня: x₁ ${approx(roots[0])}, x₂ ${approx(roots[1])}`;
+}
+
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
+  expanded: { fontFamily: fonts.heavy, fontSize: 18, textAlign: 'center', fontStyle: 'italic', marginTop: -6 },
+  roots: { fontFamily: fonts.heavy, fontSize: 16, textAlign: 'center' },
   formula: { fontFamily: fonts.black, fontSize: 24, textAlign: 'center', fontStyle: 'italic' },
   hint: { fontFamily: fonts.bold, fontSize: 14, color: colors.muted, textAlign: 'center' },
 });

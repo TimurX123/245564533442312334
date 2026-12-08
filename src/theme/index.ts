@@ -28,6 +28,7 @@ export const accents = {
   teal: { main: '#12A594', soft: '#E3F7F4', dark: '#0B7A6D' },
   blue: { main: '#2F6BFF', soft: '#E9F0FF', dark: '#1F4FD1' },
   pink: { main: '#E5487F', soft: '#FDEAF1', dark: '#B42A5D' },
+  indigo: { main: '#4F46E5', soft: '#EEEDFD', dark: '#3730A3' },
 } as const;
 
 export type AccentName = keyof typeof accents;
