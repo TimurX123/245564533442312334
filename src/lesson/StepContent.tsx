@@ -1,13 +1,51 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MathLine, RichText } from '@/components/ui';
-import type { Block, ChoiceOption, Step } from '@/content/types';
+import type { Block, ChoiceOption, Step, WorkedLine } from '@/content/types';
 import { colors, fonts, radius, type Accent } from '@/theme';
 import { Mini, Widget } from '@/widgets';
 
 export type StepStatus = 'answering' | 'correct' | 'wrong' | 'revealed';
 
 const NOTE_ICON = { idea: '💡', warning: '⚠️', fun: '🤓' } as const;
+
+/** Worked example: one line at a time, so the learner can guess the next move first. */
+function WorkedSteps({ title, lines, accent, all }: { title?: string; lines: WorkedLine[]; accent: Accent; all: boolean }) {
+  const [shown, setShown] = useState(1);
+  const count = all ? lines.length : shown;
+  return (
+    <View style={[styles.worked, { borderColor: accent.soft }]}>
+      <Text style={[styles.workedTitle, { color: accent.dark }]}>{(title ?? 'Разбор по шагам').toUpperCase()}</Text>
+      {lines.slice(0, count).map((l, i) => (
+        <View key={i} style={styles.workedLine}>
+          <View style={[styles.workedNum, { backgroundColor: accent.soft }]}>
+            <Text style={[styles.workedNumText, { color: accent.dark }]}>{i + 1}</Text>
+          </View>
+          <View style={styles.workedBody}>
+            <MathLine text={l.math} size={22} style={styles.workedMath} />
+            {l.note ? <RichText text={l.note} style={styles.workedNote} /> : null}
+          </View>
+        </View>
+      ))}
+      {count < lines.length ? (
+        <View style={styles.workedButtons}>
+          <Pressable
+            testID="worked-next"
+            accessibilityRole="button"
+            onPress={() => setShown(count + 1)}
+            style={({ pressed }) => [styles.workedBtn, { backgroundColor: accent.main }, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.workedBtnText}>Следующий шаг ▸</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setShown(lines.length)} style={styles.workedAll} testID="worked-all">
+            <Text style={[styles.workedAllText, { color: accent.dark }]}>Показать всё</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 function BlockView({
   block,
@@ -40,6 +78,8 @@ function BlockView({
     }
     case 'widget':
       return <Widget spec={block.widget} accent={accent} onSolvedChange={onWidgetSolved} locked={locked} />;
+    case 'steps':
+      return <WorkedSteps title={block.title} lines={block.lines} accent={accent} all={locked} />;
     case 'visual':
       return (
         <View style={styles.visual}>
@@ -99,7 +139,7 @@ function OptionCard({
       {option.visual ? <Mini visual={option.visual} accent={accent} size={grid ? 76 : 56} /> : null}
       {option.text ? (
         <View style={grid ? undefined : { flex: 1 }}>
-          {/^[\d\s−\-+=/,.()a-zA-Z²³√π·×:<>]+$/.test(option.text) && option.text.length < 24 ? (
+          {/^[\d\s−\-+=/,.(){}a-zA-Z²³√π·×:<>|]+$/.test(option.text) && option.text.length < 28 ? (
             <MathLine text={option.text} size={grid ? 28 : 24} style={grid ? undefined : { justifyContent: 'flex-start' }} />
           ) : (
             <RichText text={option.text} style={styles.optionText} />
@@ -160,10 +200,11 @@ export function StepContent({
           <RichText text={pickedWhy ?? feedback ?? ''} style={styles.feedbackText} />
         </View>
       ) : null}
-      {locked && (step.solution || (status === 'correct' && pickedWhy)) ? (
+      {locked && (step.solution || step.solutionMath || (status === 'correct' && pickedWhy)) ? (
         <View style={[styles.solution, { borderColor: colors.success }]} testID="solution">
           <Text style={styles.solutionTitle}>{status === 'revealed' ? 'Разбор' : 'Почему так'}</Text>
-          <RichText text={step.solution ?? pickedWhy ?? ''} style={styles.solutionText} />
+          {step.solution || pickedWhy ? <RichText text={step.solution ?? pickedWhy ?? ''} style={styles.solutionText} /> : null}
+          {step.solutionMath?.map((m, i) => <MathLine key={i} text={m} size={21} style={styles.solutionMath} />)}
         </View>
       ) : null}
     </View>
@@ -200,4 +241,18 @@ const styles = StyleSheet.create({
   solution: { borderWidth: 2, borderRadius: radius.md, padding: 14, gap: 6, backgroundColor: '#F4FBF7' },
   solutionTitle: { fontFamily: fonts.black, fontSize: 13, letterSpacing: 1, color: colors.success },
   solutionText: { fontSize: 16, lineHeight: 23 },
+  solutionMath: { justifyContent: 'flex-start' },
+  worked: { borderWidth: 2, borderRadius: radius.md, padding: 14, gap: 12 },
+  workedTitle: { fontFamily: fonts.black, fontSize: 12, letterSpacing: 1.2 },
+  workedLine: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  workedNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  workedNumText: { fontFamily: fonts.black, fontSize: 13 },
+  workedBody: { flex: 1, gap: 2 },
+  workedMath: { justifyContent: 'flex-start' },
+  workedNote: { fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  workedButtons: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
+  workedBtn: { borderRadius: radius.pill, paddingVertical: 9, paddingHorizontal: 16 },
+  workedBtnText: { fontFamily: fonts.heavy, fontSize: 15, color: colors.white },
+  workedAll: { paddingVertical: 8 },
+  workedAllText: { fontFamily: fonts.heavy, fontSize: 14 },
 });

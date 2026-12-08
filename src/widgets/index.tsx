@@ -7,6 +7,7 @@ import { AreaModel, CompleteSquare, DiffSquares } from './Algebra';
 import { Balance } from './Balance';
 import { CirclePi, Handshakes, OddSquares, Shear } from './Explorers';
 import { FractionBars } from './FractionBars';
+import { FractionAdd, FractionMultiply } from './FractionOps';
 import { FractionPie, sectorPath } from './FractionPie';
 import { LineGraph, Parabola } from './Graphs';
 import { NumberLine } from './NumberLine';
@@ -52,6 +53,10 @@ export function Widget({
       return <CirclePi spec={spec} {...common} />;
     case 'areaModel':
       return <AreaModel spec={spec} {...common} />;
+    case 'fractionAdd':
+      return <FractionAdd spec={spec} {...common} />;
+    case 'fractionMultiply':
+      return <FractionMultiply spec={spec} {...common} />;
     case 'diffSquares':
       return <DiffSquares spec={spec} {...common} />;
     case 'completeSquare':

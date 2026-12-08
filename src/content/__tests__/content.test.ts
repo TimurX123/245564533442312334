@@ -1,4 +1,5 @@
 import { courses, getLesson, nextLessonAfter, suggestNext } from '..';
+import { mathToPlain, parseMath } from '@/components/mathParse';
 import { parabolaRoots } from '@/widgets/Plane';
 
 import type { Step, WidgetSpec } from '../types';
@@ -60,6 +61,12 @@ function goalReachable(w: WidgetSpec): boolean {
       const side = Math.sqrt(w.c + h * h);
       return w.b > 0 && w.b % 2 === 0 && w.c > 0 && Number.isInteger(side) && side > h;
     }
+    case 'fractionAdd': {
+      const l = (w.a[1] * w.b[1]) / gcdOf(w.a[1], w.b[1]);
+      return w.a[0] < w.a[1] * 2 && w.b[0] < w.b[1] * 2 && l <= (w.max ?? 24) && w.a[1] !== w.b[1];
+    }
+    case 'fractionMultiply':
+      return w.a[0] <= w.a[1] && w.b[0] <= w.b[1] && w.a[1] <= 8 && w.b[1] <= 8;
     case 'areaModel':
       return w.values.length === (w.mode === 'square' ? 2 : 3) && w.values.every((v) => v >= 1 && v <= (w.max ?? 6));
     case 'handshakes':
@@ -67,6 +74,10 @@ function goalReachable(w: WidgetSpec): boolean {
     default:
       return true;
   }
+}
+
+function gcdOf(a: number, b: number): number {
+  return b ? gcdOf(b, a % b) : a;
 }
 
 function hasGoal(w: WidgetSpec): boolean {
@@ -85,6 +96,7 @@ function hasGoal(w: WidgetSpec): boolean {
       return !!w.target || !!w.goal;
     case 'diffSquares':
     case 'completeSquare':
+    case 'fractionAdd':
       return !!w.goal;
     default:
       return false;
@@ -127,6 +139,16 @@ describe('course content', () => {
           expect([where, w.left.x * w.x + w.left.units]).toEqual([where, w.right.x * w.x + w.right.units]);
         }
       }
+    }
+  });
+
+  it('writes every formula with balanced braces', () => {
+    for (const { step, where } of allSteps) {
+      const formulas = [
+        ...step.blocks.flatMap((b) => (b.type === 'math' ? [b.text] : b.type === 'steps' ? b.lines.map((l) => l.math) : [])),
+        ...(step.solutionMath ?? []),
+      ];
+      for (const f of formulas) expect([where, f, mathToPlain(parseMath(f)).match(/[{}]/)]).toEqual([where, f, null]);
     }
   });
 

@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type
 
 import { colors, fonts, radius, type } from '@/theme';
 
+import { mathToPlain, parseMath, type MathNode } from './mathParse';
+
 /* ───────────── Button ───────────── */
 
 type ButtonVariant = 'primary' | 'success' | 'danger' | 'secondary' | 'ghost';
@@ -121,8 +123,10 @@ export function RichText({ text, style }: { text: string; style?: StyleProp<Text
 
 /* ───────────── Math line with stacked fractions ───────────── */
 
-const FRACTION = /([−-]?[\dA-Za-zА-Яа-я²³?]+)\/([\dA-Za-zА-Яа-я²³?]+)/g;
-
+/**
+ * A formula line. "3/4" is drawn as a stacked fraction; braces build multi-storey ones:
+ * "{1 + 1/2}/{3 − 1/4}". See parseMath.
+ */
 export function MathLine({
   text,
   size = 26,
@@ -134,20 +138,49 @@ export function MathLine({
   color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const nodes: ReactNode[] = [];
-  let last = 0;
-  for (const m of text.matchAll(FRACTION)) {
-    if (m.index > last) nodes.push(<MathText key={`t${last}`} text={text.slice(last, m.index)} size={size} color={color} />);
-    const num = m[1];
-    const neg = num.startsWith('−') || num.startsWith('-');
-    if (neg) nodes.push(<MathText key={`s${m.index}`} text="−" size={size} color={color} />);
-    nodes.push(
-      <Fraction key={`f${m.index}`} numerator={neg ? num.slice(1) : num} denominator={m[2]} size={size * 0.78} color={color} />,
-    );
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) nodes.push(<MathText key={`t${last}`} text={text.slice(last)} size={size} color={color} />);
-  return <View style={[styles.mathLine, style]}>{nodes}</View>;
+  const nodes = parseMath(text);
+  return (
+    <View style={[styles.mathLine, style]} accessibilityLabel={mathToPlain(nodes)}>
+      <MathNodes nodes={nodes} size={size} color={color} />
+    </View>
+  );
+}
+
+function MathNodes({ nodes, size, color }: { nodes: MathNode[]; size: number; color: string }) {
+  const inner = size * 0.82;
+  return nodes.map((n, i) => {
+    switch (n.kind) {
+      case 'text':
+        return <MathText key={i} text={n.text} size={size} color={color} />;
+      case 'frac':
+        return <Fraction key={i} numerator={rowOf(n.num, inner, color)} denominator={rowOf(n.den, inner, color)} size={inner} color={color} />;
+      case 'sup':
+        return (
+          <View key={i} style={[styles.mathRow, { alignSelf: 'flex-start', marginTop: -size * 0.1, marginRight: 2 }]}>
+            <MathNodes nodes={n.nodes} size={Math.max(12, size * 0.62)} color={color} />
+          </View>
+        );
+      case 'sqrt':
+        return (
+          <View key={i} style={styles.mathRow}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: size * 1.1, lineHeight: size * 1.35, color }}>√</Text>
+            <View style={[styles.mathRow, { borderTopWidth: Math.max(1.5, size / 14), borderColor: color, paddingHorizontal: 2, marginTop: 2 }]}>
+              <MathNodes nodes={n.nodes} size={size} color={color} />
+            </View>
+          </View>
+        );
+    }
+  });
+}
+
+/** A lone number or letter stays plain text (the heavy fraction look); anything else is a nested row. */
+function rowOf(nodes: MathNode[], size: number, color: string): ReactNode {
+  if (nodes.length === 1 && nodes[0].kind === 'text' && !/\s/.test(nodes[0].text.trim())) return nodes[0].text.trim();
+  return (
+    <View style={styles.mathRow}>
+      <MathNodes nodes={nodes} size={Math.max(13, size)} color={color} />
+    </View>
+  );
 }
 
 /** Latin words that are function names, not products of variables: they stay upright. */
@@ -195,17 +228,19 @@ export function Fraction({
   size = 22,
   color = colors.ink,
 }: {
-  numerator: string | number;
-  denominator: string | number;
+  /** A string or number, or a ready-made row (nested formula). */
+  numerator: ReactNode;
+  denominator: ReactNode;
   size?: number;
   color?: string;
 }) {
   const t = { fontFamily: fonts.heavy, fontSize: size, lineHeight: size * 1.15, color, textAlign: 'center' as const };
+  const part = (x: ReactNode) => (typeof x === 'string' || typeof x === 'number' ? <Text style={t}>{x}</Text> : x);
   return (
     <View style={{ alignItems: 'center', marginHorizontal: 3 }}>
-      <Text style={t}>{numerator}</Text>
+      {part(numerator)}
       <View style={{ alignSelf: 'stretch', height: Math.max(2, size / 11), backgroundColor: color, borderRadius: 2, minWidth: size * 0.8 }} />
-      <Text style={t}>{denominator}</Text>
+      {part(denominator)}
     </View>
   );
 }
@@ -237,6 +272,7 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: fonts.heavy, fontSize: 17, letterSpacing: 0.2 },
   buttonTextCompact: { fontSize: 15 },
   mathLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
+  mathRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center' },
   chipText: { fontFamily: fonts.bold, fontSize: 14 },
   card: {

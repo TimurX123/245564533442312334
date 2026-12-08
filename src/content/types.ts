@@ -118,8 +118,32 @@ export type HandshakesSpec = { kind: 'handshakes'; n: number; max: number; goal?
 export type ShearSpec = { kind: 'shear'; base: number; height: number };
 export type CirclePiSpec = { kind: 'circlePi' };
 
+/** Two fractions with different denominators; re-cut both bars until the pieces line up. */
+export type FractionAddSpec = {
+  kind: 'fractionAdd';
+  a: [number, number];
+  b: [number, number];
+  /** Subtract instead of add. */
+  op?: '+' | '−';
+  /** Largest number of pieces on the slider (default 24). */
+  max?: number;
+  /** Goal: find a common denominator. */
+  goal?: 'common';
+};
+
+/** Unit square: a/b of the width times c/d of the height, the overlap is the product. */
+export type FractionMultiplySpec = {
+  kind: 'fractionMultiply';
+  a: [number, number];
+  b: [number, number];
+  /** Let the learner change both fractions (default true). */
+  sliders?: boolean;
+};
+
 export type WidgetSpec =
   | FractionPieSpec
+  | FractionAddSpec
+  | FractionMultiplySpec
   | FractionBarsSpec
   | NumberLineSpec
   | BalanceSpec
@@ -151,7 +175,14 @@ export type Block =
   | { type: 'math'; text: string }
   | { type: 'note'; text: string; tone?: 'idea' | 'warning' | 'fun' }
   | { type: 'widget'; widget: WidgetSpec }
-  | { type: 'visual'; visual: MiniVisual; caption?: string };
+  | { type: 'visual'; visual: MiniVisual; caption?: string }
+  /**
+   * Worked example: formula lines revealed one tap at a time, each with an optional comment.
+   * The learner can try to guess the next line before opening it.
+   */
+  | { type: 'steps'; title?: string; lines: WorkedLine[] };
+
+export type WorkedLine = { math: string; note?: string };
 
 /* ───────────── Questions ───────────── */
 
@@ -192,6 +223,8 @@ export type Step = {
   hint?: string;
   /** Shown after the answer is checked (or revealed). */
   solution?: string;
+  /** Formula lines shown in the solution box under the text (a worked calculation). */
+  solutionMath?: string[];
 };
 
 export type Lesson = {
@@ -201,7 +234,15 @@ export type Lesson = {
   /** Emoji used on the lesson node. */
   icon: string;
   steps: Step[];
+  /**
+   * Practice lesson: fresh problems are generated each time it is opened.
+   * `steps` then holds one sample set (used for counts and tests).
+   */
+  practice?: PracticeSpec;
 };
+
+export type PracticeSpec = { generator: PracticeGenerator; count: number };
+export type PracticeGenerator = 'fractions' | 'mixedNumbers' | 'fractionExpressions' | 'equations' | 'fractionEquations' | 'quadratics' | 'powers';
 
 export type Course = {
   id: string;
