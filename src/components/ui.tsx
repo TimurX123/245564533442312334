@@ -184,7 +184,7 @@ function rowOf(nodes: MathNode[], size: number, color: string): ReactNode {
 }
 
 /** Latin words that are function names, not products of variables: they stay upright. */
-const FUNCTION_NAMES = new Set(['sin', 'cos', 'tg', 'ctg', 'tan', 'cot', 'log', 'lg', 'ln', 'max', 'min', 'exp', 'arcsin', 'arccos', 'arctg']);
+const FUNCTION_NAMES = new Set(['sin', 'cos', 'tg', 'ctg', 'tan', 'cot', 'log', 'lg', 'ln', 'max', 'min', 'exp', 'arcsin', 'arccos', 'arctg', 'mod', 'gcd', 'lcm']);
 
 /**
  * Splits "2x + y²" or "b² − 4ac" into runs, marking latin letters (variables) to be italicised.
