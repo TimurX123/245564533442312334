@@ -39,6 +39,17 @@ export function LessonComplete({ course, lesson, accuracy, xp }: { course: Cours
         </View>
       </View>
       <View style={styles.actions}>
+        {lesson.practice ? (
+          <Button
+            testID="practice-again"
+            title="🔁 Новые примеры"
+            color={accent.main}
+            edgeColor={accent.dark}
+            onPress={() =>
+              router.replace({ pathname: '/lesson/[courseId]/[lessonId]', params: { courseId: course.id, lessonId: lesson.id, round: String(Date.now() % 1e9) } })
+            }
+          />
+        ) : null}
         {next ? (
           <Button
             testID="next-lesson"

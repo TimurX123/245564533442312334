@@ -61,12 +61,12 @@ export default function CourseScreen() {
               </View>
               <Pressable
                 testID={`lesson-${l.id}`}
-                disabled={locked}
+                // The order is a recommendation: a locked lesson still opens, for those who know the basics.
                 onPress={() => router.push({ pathname: '/lesson/[courseId]/[lessonId]', params: { courseId: course.id, lessonId: l.id } })}
                 style={({ pressed }) => [
                   styles.card,
                   current && { borderColor: a.main },
-                  locked && { opacity: 0.55 },
+                  locked && { opacity: 0.7 },
                   pressed && { transform: [{ scale: 0.985 }] },
                 ]}
               >
@@ -76,9 +76,7 @@ export default function CourseScreen() {
                 <Text style={[styles.lessonMeta, { color: a.dark }]}>
                   {done
                     ? `Пройден · ${Math.round((record?.accuracy ?? 1) * 100)}% с первой попытки · повторить →`
-                    : current
-                      ? `${l.steps.length} шагов · начать →`
-                      : `${l.steps.length} шагов`}
+                    : `${l.practice ? `Тренажёр · ${l.steps.length} примеров` : `${l.steps.length} шагов`}${current ? ' · начать →' : locked ? ' · можно сразу →' : ''}`}
                 </Text>
               </Pressable>
             </View>
