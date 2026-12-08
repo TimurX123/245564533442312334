@@ -1,9 +1,9 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { colors, fonts, radius, type } from '@/theme';
 
-import { mathToPlain, parseMath, type MathNode } from './mathParse';
+import { estimateEm, mathToPlain, parseMath, type MathNode } from './mathParse';
 
 /* ───────────── Button ───────────── */
 
@@ -132,16 +132,26 @@ export function MathLine({
   size = 26,
   color = colors.ink,
   style,
+  fit = false,
 }: {
   text: string;
   size?: number;
   color?: string;
   style?: StyleProp<ViewStyle>;
+  /** Shrink the font (down to 60%) so a long formula fits on one line instead of wrapping. */
+  fit?: boolean;
 }) {
   const nodes = parseMath(text);
+  const [width, setWidth] = useState(0);
+  const em = fit ? estimateEm(nodes) : 0;
+  const fitted = fit && width > 0 && em * size > width ? Math.max(size * 0.6, Math.floor(width / em)) : size;
   return (
-    <View style={[styles.mathLine, style]} accessibilityLabel={mathToPlain(nodes)}>
-      <MathNodes nodes={nodes} size={size} color={color} />
+    <View
+      style={[styles.mathLine, style]}
+      accessibilityLabel={mathToPlain(nodes)}
+      onLayout={fit ? (e) => setWidth(e.nativeEvent.layout.width) : undefined}
+    >
+      <MathNodes nodes={nodes} size={fitted} color={color} />
     </View>
   );
 }

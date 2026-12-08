@@ -23,7 +23,7 @@ function WorkedSteps({ title, lines, accent, all }: { title?: string; lines: Wor
             <Text style={[styles.workedNumText, { color: accent.dark }]}>{i + 1}</Text>
           </View>
           <View style={styles.workedBody}>
-            <MathLine text={l.math} size={22} style={styles.workedMath} />
+            <MathLine text={l.math} size={22} style={styles.workedMath} fit />
             {l.note ? <RichText text={l.note} style={styles.workedNote} /> : null}
           </View>
         </View>
@@ -64,7 +64,7 @@ function BlockView({
     case 'math':
       return (
         <View style={[styles.math, { backgroundColor: accent.soft }]}>
-          <MathLine text={block.text} color={accent.dark} />
+          <MathLine text={block.text} color={accent.dark} fit />
         </View>
       );
     case 'note': {
@@ -139,7 +139,7 @@ function OptionCard({
       {option.visual ? <Mini visual={option.visual} accent={accent} size={grid ? 76 : 56} /> : null}
       {option.text ? (
         <View style={grid ? undefined : { flex: 1 }}>
-          {/^[\d\s−\-+=/,.(){}a-zA-Z²³√π·×:<>|]+$/.test(option.text) && option.text.length < 28 ? (
+          {/^[\d\s−\-+=/,.(){}^a-zA-Z²³√π·×:<>|≠≤≥±]+$/.test(option.text) && option.text.length < 30 ? (
             <MathLine text={option.text} size={grid ? 28 : 24} style={grid ? undefined : { justifyContent: 'flex-start' }} />
           ) : (
             <RichText text={option.text} style={styles.optionText} />
@@ -204,7 +204,7 @@ export function StepContent({
         <View style={[styles.solution, { borderColor: colors.success }]} testID="solution">
           <Text style={styles.solutionTitle}>{status === 'revealed' ? 'Разбор' : 'Почему так'}</Text>
           {step.solution || pickedWhy ? <RichText text={step.solution ?? pickedWhy ?? ''} style={styles.solutionText} /> : null}
-          {step.solutionMath?.map((m, i) => <MathLine key={i} text={m} size={21} style={styles.solutionMath} />)}
+          {step.solutionMath?.map((m, i) => <MathLine key={i} text={m} size={21} style={styles.solutionMath} fit />)}
         </View>
       ) : null}
     </View>

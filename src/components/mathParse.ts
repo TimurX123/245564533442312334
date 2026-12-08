@@ -129,3 +129,20 @@ export function mathToPlain(nodes: MathNode[]): string {
     })
     .join('');
 }
+
+/** Rough width of a formula in ems (bold sans): used to shrink long lines to fit the screen. */
+export function estimateEm(nodes: MathNode[]): number {
+  let em = 0;
+  for (const n of nodes) {
+    if (n.kind === 'text') {
+      for (const ch of n.text) em += ch === ' ' ? 0.26 : /[·.,:;|()]/.test(ch) ? 0.36 : 0.6;
+    } else if (n.kind === 'frac') {
+      em += Math.max(estimateEm(n.num), estimateEm(n.den)) * 0.82 + 0.2;
+    } else if (n.kind === 'sup') {
+      em += estimateEm(n.nodes) * 0.62 + 0.05;
+    } else {
+      em += estimateEm(n.nodes) + 0.75;
+    }
+  }
+  return em;
+}
